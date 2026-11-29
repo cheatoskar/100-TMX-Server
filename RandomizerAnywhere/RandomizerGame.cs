@@ -1963,7 +1963,11 @@ internal sealed partial class RandomizerGame
 
     // /imp and /hard post to Discord and /votemap asks TMX, so each player gets one per cooldown.
     // Without it a single player could flood the review channel (and hit Discord's rate limit).
-    private static readonly TimeSpan ReportCooldown = TimeSpan.FromSeconds(60);
+    // /imp and /hard are used right after a bad map, so they get a short cooldown; /votemap hits TMX and keeps the long one.
+    private static readonly TimeSpan ReportCooldown = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan VoteMapCooldown = TimeSpan.FromSeconds(60);
+
+    private static TimeSpan CooldownFor(string kind) => kind == "votemap" ? VoteMapCooldown : ReportCooldown;
     private readonly Dictionary<string, DateTimeOffset> lastReportAt = new(StringComparer.OrdinalIgnoreCase);
 
     // the same map reported again (by anyone) during this run is not posted again
@@ -1973,10 +1977,11 @@ internal sealed partial class RandomizerGame
     {
         var key = $"{kind}:{login}";
         var now = DateTimeOffset.UtcNow;
+        var cooldown = CooldownFor(kind);
 
-        if (lastReportAt.TryGetValue(key, out var last) && now - last < ReportCooldown)
+        if (lastReportAt.TryGetValue(key, out var last) && now - last < cooldown)
         {
-            var wait = ReportCooldown - (now - last);
+            var wait = cooldown - (now - last);
             await SendMessageAsync(login, $"$F00Please wait {Math.Ceiling(wait.TotalSeconds):0}s before using /{kind} again.", cancellationToken);
             return false;
         }
