@@ -1963,9 +1963,11 @@ internal sealed partial class RandomizerGame
 
     // /imp and /hard post to Discord and /votemap asks TMX, so each player gets one per cooldown.
     // Without it a single player could flood the review channel (and hit Discord's rate limit).
-    // /imp and /hard are used right after a bad map, so they get a short cooldown; /votemap hits TMX and keeps the long one.
+    // /imp and /hard are used right after a bad map, so they get a short cooldown. /votemap had 60 s,
+    // but when TMX's random pick is down (2026-12-12: /trackrandom answered 500 after 30 s) players
+    // load every map by /votemap, and a minute per map was too long - it is one TMX lookup, 15 s is plenty.
     private static readonly TimeSpan ReportCooldown = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan VoteMapCooldown = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan VoteMapCooldown = TimeSpan.FromSeconds(15);
 
     private static TimeSpan CooldownFor(string kind) => kind == "votemap" ? VoteMapCooldown : ReportCooldown;
     private readonly Dictionary<string, DateTimeOffset> lastReportAt = new(StringComparer.OrdinalIgnoreCase);
