@@ -1037,8 +1037,11 @@ internal sealed partial class RandomizerGame
                     var list = await tmxRules.FetchWebsiteOpenListAsync(budget.Token);
                     var ids = list.Ids.Where(id => !tmxRules.IsExcludedFromRotation(id)).ToArray();
 
-                    // an empty or collapsed list is a broken sync, not 300 maps that all got a record
-                    var known = eventMode.AllMaps.Count;
+                    // an empty or collapsed list is a broken sync, not 300 maps that all got a record.
+                    // Compared with the maps still open here: AllMaps also holds every map finished
+                    // during the event, and once more than half of them were done (Day Zero, 2026-12-11)
+                    // a healthy site list looked "collapsed" and was refused on every refresh.
+                    var known = eventMode.OpenMaps.Count;
                     if (ids.Length == 0 || (known >= 20 && ids.Length < known / 2))
                     {
                         throw new InvalidOperationException($"the site lists {ids.Length} open map(s) against {known} here");
